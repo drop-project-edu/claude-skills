@@ -108,6 +108,13 @@ and invisible once you are deep in one reference solution.
 
 ## What to avoid
 
+- **A change that contradicts an original test that is being kept.** Archetypes 3 and 4 are the
+  usual culprits: a new format or a new restriction applied to cases the original suite already
+  checks (a movement rule changed for every rabbit, when the original tests move rabbits) forces
+  those tests to be adapted, and a student who submits their untouched project then fails them. Aim
+  the change at a case the original suite never exercises - a new kind of object, a subset that no
+  original test uses - and if that is not possible, warn the teacher and propose a different change.
+
 - **A change whose oracle is another change.** If change 3 rewrites `toString()`, nothing else may
   assert through `toString()`. Otherwise one mistake fails five tests and the grade stops being a
   measurement.

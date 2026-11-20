@@ -28,8 +28,8 @@ one is about what a defense adds on top.
 Ask for whatever is missing - none of these is safe to invent:
 
 - **which assignment is being defended**, and the git repository behind it. Usually a project, but a
-  weekly assignment works the same way. Which of the two it is decides what happens to the original
-  test suite - see [step 4](#the-original-test-suite-project-vs-weekly-assignment).
+  weekly assignment works the same way. How its test suite is built - large and partly hidden, or
+  small and fully public - decides what happens to it - see [step 4](#the-original-test-suite-drop-it-or-keep-it).
 - **which exam period**: normal, recurso, época especial. It goes in the name and the tags.
 - **how the sittings are scheduled** - one room at once, or one turma at a time - and **the list of
   turmas with their students**, which is what fixes the number of versions. See
@@ -94,12 +94,12 @@ git remote set-url origin git@github.com:<ORG>/defesa-v1.git
 
 Then strip what a defense does not need, which is most of the delivery machinery:
 
-- **the original test classes - only when defending a project.** Delete `TestTeacherP1`,
+- **the original test classes - only when the suite is dropped.** Delete `TestTeacherP1`,
   `TestTeacherHidden*` and friends. **Keep** the classes that only hold shared fixtures and builders
   (`TestTeacherCommon*`) - the defense tests extend them, and adapting a fixture is often how a
-  defense test gets the input it needs. When defending a **weekly assignment**, keep the original
-  tests as well, minus the ones the defense contradicts. See
-  [step 4](#the-original-test-suite-project-vs-weekly-assignment).
+  defense test gets the input it needs. When the suite is small and fully public, as in a weekly
+  assignment, keep the original tests as they are. See
+  [step 4](#the-original-test-suite-drop-it-or-keep-it).
 - **the shade plugin, jacoco**, and any other build plugin that only existed to let students
   package or cover the project. A defense accepts no student tests.
 - rename the `artifactId` after the defense.
@@ -132,6 +132,19 @@ Three constraints specific to defenses, on top of ordinary exercise design:
 - **Avoid the domain's known pitfalls.** Every project has behaviour that most students got subtly
   wrong and the tests never caught. Building a defense change on top of that measures the project
   again.
+- **When the original tests are kept, no change may contradict them.** A change should *extend* the
+  program - a new case, a new kind of object, a new function - so that every original test still
+  passes once it is made. A change that alters what an existing test asserts (a new cost for a move
+  the tests already make, a format the tests already check, a move the tests expect that is now
+  forbidden) forces the kept tests to be adapted, and then the original tests stop meaning "what
+  already worked": a student who submits their untouched project fails some of them, and the
+  instructions can no longer say that they must keep passing. Check every change against the kept
+  suite while designing it, not after writing the tests. **If a change would require adapting any
+  original test, stop and warn the teacher**: name the tests it contradicts and why, and propose an
+  alternative change of the same archetype and size that leaves them intact - usually by applying
+  the new rule only to a new case the original tests never exercise (a new kind of animal, terrain or
+  object, a new configuration flag). Adapt original tests only if the teacher, warned, decides to
+  keep the change.
 
 ## 3. Apply the changes to the reference solution
 
@@ -217,20 +230,23 @@ forget. Two ways, both cheap:
   the employee, move the player - so a student who broke the constructor to make change 3 pass fails
   visibly.
 
-### The original test suite: project vs weekly assignment
+### The original test suite: drop it or keep it
 
-Whether the original tests ship alongside the defense tests depends on what is being defended, and
-the two answers are opposite.
+Whether the original tests ship alongside the defense tests depends on how that suite is built, not
+on what the assignment is called. The two answers are opposite. A project usually has the first kind
+of suite and a weekly assignment the second, but not always: a project delivered in small parts, each
+with a small public suite, works as a weekly assignment. Ask the teacher when unsure.
 
-**Defending a project: drop them.** A project's suite is large, its results would bury the eight
-that matter, and part of it is hidden tests the student never saw fail - keeping it re-punishes bugs
-the project already had, which is invariant 3. The two techniques above are the guard against
-rewriting, and they are enough.
+**A large or partly hidden suite: drop it.** Its results would bury the eight that matter, and the
+hidden part holds tests the student never saw fail - keeping it re-punishes bugs the project already
+had, which is invariant 3. The two techniques above are the guard against rewriting, and they are
+enough.
 
-**Defending a weekly assignment: keep the tests for the features that were not supposed to change.**
-A weekly assignment's suite is small enough not to drown the defense results, all of it is public,
-and the student already saw it pass the week they submitted - so keeping it re-punishes nothing and
-enforces invariant 2 with tests the student already recognises. Concretely:
+**A small, fully public suite: keep it, unchanged.** It is small enough not to drown the defense
+results, all of it is public, and the student already saw it pass when they submitted - so keeping
+it re-punishes nothing and enforces invariant 2 with tests the student already recognises. That only
+holds while the kept tests are the ones the student saw pass, which is why the changes are designed
+not to contradict them ([step 2](#2-design-the-changes)). Concretely:
 
 - keep the original test classes as they are, and add `TestTeacherDefesa` next to them.
 - **strip the gates that make one original test depend on another.** Weekly suites often carry a
@@ -238,11 +254,12 @@ enforces invariant 2 with tests the student already recognises. Concretely:
   wrong under a clock: one mistake then costs three results and the report stops measuring what the
   student did in this hour. This is the same rule as **no progressive disclosure** above, applied to
   the tests that are being kept - the names and the numbering stay, only the gate goes.
-- **delete or adapt every original test the defense contradicts.** If change 3 asks for a new
-  `toString()` format, the original test asserting the old format has to go, or be rewritten around
-  the part of the format that survives - otherwise the student is graded down for doing exactly what
-  was asked. Go through the changes one by one against the original suite; this is the step that
-  gets missed.
+- **no original test may contradict the defense.** Step 2 should already have ruled this out; go
+  through the changes one by one against the original suite again anyway, because this is the step
+  that gets missed. If a change still contradicts an original test, warn the teacher and propose a
+  different change, as in step 2. Only if the teacher keeps the change, delete or adapt each test it
+  contradicts - otherwise the student is graded down for doing exactly what was asked - and mark
+  every adapted assertion with a comment saying it follows the defense's rules.
 - keep the original names and the original `test_00N_` numbering, so a student reading the report
   recognises which results are old and which are new. Number the defense tests in their own class,
   from 1, following the instructions.
@@ -251,13 +268,20 @@ enforces invariant 2 with tests the student already recognises. Concretely:
   whether they broke what already worked. In JUnit 5 that is `@Order(1)` on the original class and
   `@Order(2)` on the defense's - plus the surefire configuration in the mechanics table of
   `write-dropproject-teacher-tests`, **without which those two annotations do nothing at all**.
-- run the original suite against the reference solution of [step 3](#3-apply-the-changes-to-the-reference-solution)
-  before pushing. Anything that fails there is a test the defense contradicts and you missed.
+- run the original suite against both reference solutions before pushing: the defense's
+  ([step 3](#3-apply-the-changes-to-the-reference-solution)) and the original assignment's, which is
+  the code every student starts from. All of it must pass against both. A failure against the
+  defense's is a test the defense contradicts and you missed; a failure against the original's is an
+  original test that was changed, and both go back to the teacher with an alternative change.
 
 Announce the count of **defense** tests in the instructions ("estas alterações traduzem-se em 8
 testes"), and keep it true when tests are added or removed. When the original tests are kept, say so
 too, and say that they must still pass - it is the same grading criterion as invariant 2, and the
-student will see those results in the report either way.
+student will see those results in the report either way. That sentence is only true if no original
+test was adapted. If the teacher chose to keep a change that required adapting some, the
+instructions must say which original tests were adapted to the new rules and only pass once the
+change is made, and that the rest must keep passing - a student who sees an original test fail
+before touching the code must not think their project is broken.
 
 ## 5. Write the instructions
 
@@ -385,8 +409,9 @@ searched, so a project done in pairs and defended alone resolves correctly.
 - [ ] The tests still compile and run against the *original* assignment's reference solution, not
       only against the defense's. That is the code every student starts the session with.
 - [ ] No test covers behaviour that the project only checked in a hidden test.
-- [ ] Defending a weekly assignment: the original tests are still there, and none of the ones the
-      defense contradicts survived.
+- [ ] When the original tests are kept: they are all there, unchanged, and they all pass against
+      both the original assignment's reference solution and the defense's. Any exception was
+      reported to the teacher, kept by their decision, and is named in the instructions.
 - [ ] Every version asks for the same number and kind of changes, and yields the same number of
       tests.
 - [ ] Defending a weekly assignment or mini-ficha: there is one version per turma, and no version is

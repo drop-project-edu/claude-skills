@@ -45,7 +45,8 @@ Three things, in this order:
 3. that the changes must extend the program's behaviour **without breaking what was already there**.
    This is a grading criterion, so state it, in the teacher's words. When the original tests were
    kept alongside the defense tests - the usual case when defending a weekly assignment - say that
-   too, and that they must still pass.
+   too, and that they must still pass. If the teacher chose to keep a change that required adapting
+   some of them, say which ones were adapted and only pass once the change is made, instead.
 
 ### Instruções
 
