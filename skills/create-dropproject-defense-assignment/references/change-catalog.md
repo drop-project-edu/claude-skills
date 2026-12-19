@@ -9,9 +9,10 @@ like, and how to build two or three versions that are equally hard.
   solving a new problem, they are demonstrating that they can navigate their own.
 - **Testable from the outside**, through the API the project already exposes. The teacher tests
   cannot see private state.
-- **Independent of the other changes**, so a student stuck on change 3 can still do 4, 5 and 6.
-  Complete independence is not always achievable; when two changes must interact, put the one that
-  the other builds on first, and make the later test not depend on the earlier one passing.
+- **Completely independent of the other changes**, so a student stuck on change 3 can still do 4, 5
+  and 6, and a change done wrong costs only its own tests. No change builds on another, and no two
+  changes touch the same function or the same rule. If two candidates interact, replace one of them
+  with another change of the same archetype rather than ordering them.
 - **Reachable from the project's existing fixtures.** If a change can only be tested by building a
   brand new scenario from scratch, it is probably too far from the project.
 - **Answerable in one place.** A change that forces edits in six files is a change that will exhaust
@@ -76,6 +77,11 @@ It tests that the student can add a condition without breaking the general path.
 Spell out in the instructions that the other objects keep the old behaviour, and that the project's
 existing restrictions still apply on top. Test both.
 
+This is the archetype that leaks most easily into other results: a student who applies the
+restriction to every object makes the other changes' tests fail too, unless their fixtures stay
+clear of it. No other test may move one of the restricted objects, or onto one of the forbidden
+squares.
+
 ### 5. A change to a terminal condition
 
 Change when the thing ends and who wins. It is the largest of the five, because it usually touches
@@ -87,7 +93,9 @@ the main loop, so it goes last.
 
 Two tests: one for the end condition, one for the result report. Simplify the scenario in the
 instructions ("you may assume the boards used in these tests have no abysses or tools") so that this
-change does not become a puzzle about interactions.
+change does not become a puzzle about interactions - with the project and with the other changes,
+whose new types and rules must not appear in these tests. Likewise, no test of another change plays
+a game to its end.
 
 ## Keeping versions parallel
 
@@ -118,6 +126,13 @@ and invisible once you are deep in one reference solution.
 - **A change whose oracle is another change.** If change 3 rewrites `toString()`, nothing else may
   assert through `toString()`. Otherwise one mistake fails five tests and the grade stops being a
   measurement.
+- **Two changes that build on each other or share an edit.** "The new tool from change 2 also
+  cancels the new abyss from change 3" makes change 3 ungradeable for whoever skipped change 2. Two
+  changes to the same function are the quieter version of the same problem: one bad edit breaks
+  both. Replace one of them.
+- **A test fixture that one change's rule can reach.** A new type, a restricted object or a forbidden
+  square from one change appearing in another change's test means a wrong answer to the first
+  shows up twice in the report.
 - **A change that lands on the project's known weak spot.** Every project has a rule most students
   got subtly wrong and the tests never caught. Building on it grades the project again, under a
   clock, with no chance to fix it.

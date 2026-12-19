@@ -120,8 +120,17 @@ Four to six changes, sized so that a student who genuinely wrote the project fin
 inside the duration. The ones that work in practice, and how to keep versions parallel, are in
 [references/change-catalog.md](references/change-catalog.md).
 
-Three constraints specific to defenses, on top of ordinary exercise design:
+The constraints specific to defenses, on top of ordinary exercise design:
 
+- **Every change is completely independent of the others.** A student who skips change 2, or gets
+  it wrong, must lose change 2's tests and as close to nothing else as possible. Under a clock this
+  is what makes the grade a measurement: each change is scored on its own, in any order the student
+  chooses to attempt them. So no change builds on another ("the tool from change 2 now also..."), no
+  change alters something another change needs, and no two changes touch the same function or the
+  same rule - even when they look separate, a student who botches one in that shared edit botches
+  both. When two candidate changes cannot be made independent, replace one with another change of
+  the same archetype; do not order them and hope. The tests must then preserve that independence,
+  which is [step 4](#4-write-the-defense-tests).
 - **Build on the project's mandatory functionality.** If the project marked a subset of its tests
   mandatory, the defense belongs on top of exactly that. Where it did not, at least avoid anything
   that was only ever covered by the project's *hidden* tests - the student never saw those fail and
@@ -160,6 +169,10 @@ Implement the changes the way a student is expected to: if the instructions say 
 a subclass, not a special case in the parent. Your diff is the reference for what "a bounded change"
 means here.
 
+**Commit each change on its own**, one commit per numbered instruction. That is what lets
+[step 6](#6-verify-locally-then-push) revert them one at a time to check that the tests of the
+others do not depend on them.
+
 ## 4. Write the defense tests
 
 Follow `write-dropproject-teacher-tests` for how the assertions themselves are written. A defense is
@@ -172,7 +185,7 @@ a **time-bound** assessment, so the rules from that skill that turn on the clock
 - **Feedback like a mini-test**: enough to act on, and the last assertion of each test function gives
   no hint about inputs or expected values.
 
-On top of that, five things are specific to defenses:
+On top of that, six things are specific to defenses:
 
 **One test class, named after the defense.** `TestTeacherDefesa` (or
 `TestTeacherDefesa<Version>` when several versions share an organization). Defending a project, it
@@ -219,6 +232,29 @@ private Field campoCidade() {
 A student who called it `localidade` now fails one test with a sentence that tells them what to
 rename, instead of failing all of them with a compiler error. Code the defense does *not* change is
 the opposite case: name it directly, so it compiles against what the student already had.
+
+**Isolate each change's tests from every other change.** The changes were designed independent
+([step 2](#2-design-the-changes)); the tests are where that independence is kept or lost. The goal:
+a change that is missing, or wrong, fails its own tests and leaves the others' results as they would
+otherwise be. Concretely:
+
+- **one test function covers one change.** Never assert two changes in the same function, and never
+  share a helper whose result depends on a change.
+- **no test asserts through what another change modifies** - a format, a rule, an end condition.
+  If change 4 rewrites `toString()`, the tests of changes 1, 2, 3 and 5 never read `toString()`.
+- **keep every other test's fixture out of each change's reach**, so a wrong implementation that
+  leaks beyond its case does not leak into other results. If change 4 forbids `Green` programmers
+  from squares that are multiples of 5, no other test moves a `Green` programmer or lands anyone on
+  a multiple of 5 - a student who applied the restriction to everyone loses change 4, not changes 1
+  to 5. If change 2 adds a new abyss, no other test's board contains one. If change 5 changes how
+  the game ends, no other test plays a game to its end.
+- **each test builds its own scenario** through the original API, from the shared fixtures, and
+  never relies on state a test of another change left behind.
+
+Zero impact is not always possible - a student who breaks the constructor while making change 3
+fails everything, and that is invariant 2 doing its job. What must never happen is a change that is
+merely missing, or wrong in its own rule, costing the tests of another one. [Step 6](#6-verify-locally-then-push)
+checks this mechanically.
 
 **Test that the untouched behaviour survived.** This is invariant 2, and it is the part teachers
 forget. Two ways, both cheap:
@@ -310,8 +346,24 @@ than asking for a change that is a no-op, and start the numbering at the first r
 mvn -q test -Ddp.argLine=
 ```
 
-The tests must pass against the reference solution built in step 3. Then commit and push, and note
-the **SSH** url.
+The tests must pass against the reference solution built in step 3.
+
+Then check that the changes are independent in the tests too, one change at a time, using the
+per-change commits from step 3:
+
+```bash
+git revert --no-commit <commit of change N>
+mvn -q test -Ddp.argLine=        # only change N's tests may fail
+git revert --abort
+```
+
+Do the same with a plausible *wrong* version of each change wherever one comes to mind - the
+restriction applied to every programmer, the inclusive boundary made exclusive, the new type
+registered with the wrong id. In every run, any failure outside change N's tests is a dependency:
+fix the fixture or the assertion of the test that failed, or, if the changes themselves interact,
+go back to [step 2](#2-design-the-changes) and replace one of them.
+
+Then commit and push, and note the **SSH** url.
 
 ## 7. Register the assignment
 
@@ -403,6 +455,8 @@ searched, so a project done in pairs and defended alone resolves correctly.
 - [ ] The validation report has no errors, for **every** version.
 - [ ] The number of tests announced in the instructions matches the number of test methods.
 - [ ] No test asserts through a function that the defense itself asks the student to change.
+- [ ] Reverting any one change from the reference solution, or replacing it with a plausible wrong
+      version, fails only that change's tests.
 - [ ] No test names, in its source, an attribute, constructor or method that the defense asks the
       student to add - those go through reflection, or a student who has not written it yet fails to
       compile and scores zero on everything.
